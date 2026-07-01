@@ -14,9 +14,17 @@ venv/
 .coverage
 htmlcov/
 
-# aws sam
-.aws-sam/
-samconfig.local.toml
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
 
 # env / secrets
 .env
