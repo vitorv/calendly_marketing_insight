@@ -1,6 +1,7 @@
 output "webhook_url" {
   description = "Public Calendly webhook URL. Send this to the SME to create the subscription."
-  value       = "${aws_apigatewayv2_stage.default.invoke_url}/webhooks/calendly"
+  # $default stage invoke_url ends with "/"; trim it so we don't emit "//webhooks".
+  value = "${trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")}/webhooks/calendly"
 }
 
 output "signing_key_secret_arn" {

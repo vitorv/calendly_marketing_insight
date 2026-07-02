@@ -20,6 +20,9 @@ htmlcov/
 *.tfstate.*
 *.tfvars
 infra/terraform/build/
+# saved plan files can embed sensitive values
+tfplan
+*.tfplan
 crash.log
 crash.*.log
 override.tf
