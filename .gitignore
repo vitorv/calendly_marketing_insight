@@ -19,6 +19,7 @@ htmlcov/
 *.tfstate
 *.tfstate.*
 *.tfvars
+infra/terraform/build/
 crash.log
 crash.*.log
 override.tf
@@ -32,3 +33,6 @@ override.tf.json
 
 # presentation files
 docs/presentation/
+
+# per-phase internal guides (AWS console setup + pushed-file overview) — not for the repo
+docs/phase_guides/

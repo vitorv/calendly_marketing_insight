@@ -1,0 +1,9 @@
+[
+  { "date": "2026-06-27", "channel": "facebook_paid_ads", "spend": 653.28 },
+  { "date": "2026-06-27", "channel": "youtube_paid_ads", "spend": 487.59 },
+  { "date": "2026-06-27", "channel": "tiktok_paid_ads", "spend": 345.12 },
+  { "date": "2026-06-28", "channel": "facebook_paid_ads", "spend": 622.0 },
+  { "date": "2026-06-28", "channel": "youtube_paid_ads", "spend": 556.2 },
+  { "date": "2026-06-28", "channel": "tiktok_paid_ads", "spend": 401.75 },
+  { "date": "2026-06-28", "channel": "linkedin_paid_ads", "spend": 99.99 }
+]

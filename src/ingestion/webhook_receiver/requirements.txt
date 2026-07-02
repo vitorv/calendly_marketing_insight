@@ -1,0 +1,6 @@
+# Runtime dependencies for the webhook receiver Lambda.
+#
+# boto3 / botocore are provided by the AWS Lambda Python 3.11 runtime, so the
+# deployment zip needs no bundled third-party packages. This file is kept
+# explicit (and empty of installs) to document that intent and to give CI a
+# stable target if a dependency is ever added.

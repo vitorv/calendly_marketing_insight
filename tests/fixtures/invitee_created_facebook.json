@@ -1,0 +1,43 @@
+{
+  "created_at": "2026-06-28T14:22:10.000000Z",
+  "created_by": "https://api.calendly.com/users/AAAAAAAAAAAAAAAA",
+  "event": "invitee.created",
+  "payload": {
+    "cancel_url": "https://calendly.com/cancellations/ABC123",
+    "created_at": "2026-06-28T14:22:09.761871Z",
+    "email": "lead@example.com",
+    "name": "Test Lead",
+    "reschedule_url": "https://calendly.com/reschedulings/ABC123",
+    "status": "active",
+    "timezone": "Asia/Calcutta",
+    "tracking": {
+      "utm_campaign": null,
+      "utm_source": null,
+      "utm_medium": null,
+      "utm_content": null,
+      "utm_term": null,
+      "salesforce_uuid": null
+    },
+    "questions_and_answers": [
+      { "question": "Phone Number", "answer": "+1 555 000 1111", "position": 0 }
+    ],
+    "uri": "https://api.calendly.com/scheduled_events/1ac9e88e-1111-2222-3333-444455556666/invitees/9f8e7d6c-aaaa-bbbb-cccc-1234567890ab",
+    "scheduled_event": {
+      "uri": "https://api.calendly.com/scheduled_events/1ac9e88e-1111-2222-3333-444455556666",
+      "event_type": "https://api.calendly.com/event_types/d639ecd3-8718-4068-955a-436b10d72c78",
+      "name": "Data Engineer Academy Info Session",
+      "start_time": "2026-06-29T17:45:00Z",
+      "end_time": "2026-06-29T18:00:00Z",
+      "status": "active",
+      "invitees_counter": { "total": 1, "active": 1, "limit": 1 },
+      "location": { "type": "custom", "location": "Zoom" },
+      "event_memberships": [
+        {
+          "user": "https://api.calendly.com/users/HOSTUSER1",
+          "user_email": "host@dataengineeracademy.com",
+          "user_name": "Zan Strmec"
+        }
+      ]
+    }
+  }
+}

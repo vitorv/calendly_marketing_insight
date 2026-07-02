@@ -1,0 +1,19 @@
+# Copy to terraform.tfvars (gitignored) and adjust as needed.
+
+project     = "calendly-mktg"
+environment = "dev"
+aws_region  = "us-east-1"
+
+# Glue sizing (SME to confirm version/workers — solution_design.md §9).
+glue_version           = "4.0"
+glue_worker_type       = "G.1X"
+glue_number_of_workers = 2
+
+# Receiver Lambda
+verify_signature            = true
+signature_tolerance_seconds = 300
+lambda_log_level            = "INFO"
+
+tags = {
+  Owner = "data-engineering"
+}

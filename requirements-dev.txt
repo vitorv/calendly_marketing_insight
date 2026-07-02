@@ -1,0 +1,8 @@
+# Development / test dependencies (unit tests only).
+#
+# The Lambda runtime provides boto3, and Glue provides pyspark/delta — neither
+# is bundled. boto3 is listed here so the receiver handler imports under pytest.
+# PySpark is intentionally NOT required: the unit tests cover the pure logic;
+# the Spark job orchestration is validated on Glue.
+pytest>=8.0
+boto3>=1.34
