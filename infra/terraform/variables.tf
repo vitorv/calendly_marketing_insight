@@ -73,3 +73,10 @@ variable "glue_database_name" {
   type        = string
   default     = "calendly_mktg"
 }
+
+variable "email_hash_salt" {
+  description = "Salt for the Silver invitee_email_hash (non-critical surrogate). For production, move to Secrets Manager and have the job fetch it."
+  type        = string
+  default     = "calendly-mktg-dev-change-me"
+  sensitive   = true
+}

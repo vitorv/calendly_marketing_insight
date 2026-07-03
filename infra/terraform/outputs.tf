@@ -19,6 +19,16 @@ output "bronze_bucket" {
   value       = aws_s3_bucket.this["bronze"].id
 }
 
+output "silver_bucket" {
+  description = "Silver Delta bucket."
+  value       = aws_s3_bucket.this["silver"].id
+}
+
+output "gold_bucket" {
+  description = "Gold Delta bucket (the 6 metric tables)."
+  value       = aws_s3_bucket.this["gold"].id
+}
+
 output "webhook_dlq_url" {
   description = "SQS DLQ URL for failed webhook deliveries."
   value       = aws_sqs_queue.webhook_dlq.url
@@ -30,9 +40,11 @@ output "glue_database" {
 }
 
 output "glue_jobs" {
-  description = "Names of the Bronze ingestion Glue jobs."
+  description = "Names of all Glue jobs (ingestion + transform)."
   value = {
-    spend_ingest    = aws_glue_job.spend_ingest.name
-    invitees_bronze = aws_glue_job.invitees_bronze.name
+    spend_ingest     = aws_glue_job.spend_ingest.name
+    invitees_bronze  = aws_glue_job.invitees_bronze.name
+    bronze_to_silver = aws_glue_job.bronze_to_silver.name
+    silver_to_gold   = aws_glue_job.silver_to_gold.name
   }
 }

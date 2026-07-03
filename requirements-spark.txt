@@ -1,0 +1,11 @@
+# Optional deps to run the local Spark transform tests (tests/spark/).
+# Not needed for the default unit run; requires a JVM (Java 17 or 21).
+#
+#   pip install -r requirements-spark.txt
+#   pytest tests/spark
+#
+# Glue runs Spark 3.3 (Glue 4.0) / 3.5 (Glue 5.0); PySpark 4.0 is used locally
+# only because it supports Java 21. The DataFrame API used by the jobs is stable
+# across these versions. delta-spark is not required for the tests (they exercise
+# the transform builders on in-memory DataFrames, not Delta I/O).
+pyspark==4.0.1

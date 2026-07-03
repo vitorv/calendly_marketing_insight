@@ -5,6 +5,8 @@ locals {
   buckets = {
     landing   = local.landing_bucket_name
     bronze    = local.bronze_bucket_name
+    silver    = local.silver_bucket_name
+    gold      = local.gold_bucket_name
     artifacts = local.artifacts_bucket_name
   }
 }

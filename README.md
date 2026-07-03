@@ -10,33 +10,37 @@ with scheduling, encryption, and a failure-reload mechanism.
 > **Architecture & data model:** approved (Step-3 gate). See the design docs and
 > ADR-001 for the full rationale (WHY-per-choice).
 
-## Status — Phase 3 (ingestion → Bronze)
+## Status — Phases 3–4 (ingestion → Bronze → Silver → Gold)
 
-This repository currently implements **Phase 3: ingestion into the Bronze
-layer** (FR1 + FR2):
+This repository implements **ingestion into Bronze** (Phase 3, FR1+FR2,
+deployed) and the **Silver/Gold medallion transforms + the 6 metrics**
+(Phase 4, FR3+FR5, built & tested):
 
 | Component | Requirement | What it does |
 | --- | --- | --- |
 | **Webhook receiver Lambda** (`src/ingestion/webhook_receiver`) | FR1 | Verifies the Calendly HMAC signature, accepts only `invitee.created` for the 3 campaign `event_types`, and lands raw JSON to S3 (idempotent on the invitee UUID); failures go to an SQS DLQ. |
 | **Spend ingest Glue job** (`src/ingestion/glue/spend_ingest.py`) | FR2 | Discovers files via `file_index.json`, ingests the latest 30-day snapshot (or a backfill range) → `bronze.spend` Delta. |
 | **Invitees → Bronze Glue job** (`src/ingestion/glue/invitees_landing_to_bronze.py`) | FR1/FR3 | Folds landed webhook JSON → `bronze.calendly_invitees` Delta via idempotent MERGE on `invitee_uri`. |
-| **Terraform** (`infra/terraform`) | FR3/FR4 | KMS CMK, S3 (landing/bronze/artifacts, SSE-KMS), Secrets Manager, SQS DLQ, Lambda + HTTP API Gateway, Glue jobs + catalog DB, least-privilege IAM. |
+| **Bronze → Silver Glue job** (`src/transform/glue/bronze_to_silver.py`) | FR3 | Flattens/typedefs/dedupes Bronze → `silver_bookings` / `silver_meeting_hosts` / `silver_spend` (ET-normalized dates, PII dropped + salted email hash, exploded hosts). |
+| **Silver → Gold Glue job** (`src/transform/glue/silver_to_gold.py`) | FR5 | Builds the 6 metric tables (`gold_*`), joining bookings⋈spend on `booking_created_date`+`channel`. |
+| **Terraform** (`infra/terraform`) | FR3/FR4 | KMS CMK, S3 (landing/bronze/silver/gold/artifacts, SSE-KMS), Secrets Manager, SQS DLQ, Lambda + HTTP API Gateway, 4 Glue jobs + catalog DB, least-privilege IAM. |
 
-**Not yet built** (later phases): Silver/Gold transforms + the 6 metrics
-(Phase 4), the Streamlit dashboard (Phase 5), and orchestration
-(EventBridge → Step Functions) + CI/CD (Phase 6).
+**Not yet built** (later phases): the Streamlit dashboard (Phase 5) and
+orchestration (EventBridge → Step Functions) + CI/CD (Phase 6).
 
 ## Layout
 
 ```
-src/ingestion/
+src/ingestion/                # Phase 3 (FR1/FR2 → Bronze)
   webhook_receiver/           # FR1 Lambda (handler, signature, config)
-  glue/
-    common/                   # shared, Spark-free helpers (spend, invitees, config)
-    spend_ingest.py           # FR2 Glue job
-    invitees_landing_to_bronze.py
-infra/terraform/              # ingestion stack (see its README)
-tests/unit/                   # unit tests for the pure logic + handler
+  glue/                       # spend_ingest, invitees→bronze + common/ helpers
+src/transform/glue/           # Phase 4 (FR3/FR5 → Silver/Gold)
+  transform_common/           # shared helpers (config, logic, session, delta_io)
+  bronze_to_silver.py         # Silver transforms
+  silver_to_gold.py           # the 6 Gold metrics
+infra/terraform/              # full stack (see its README)
+tests/unit/                   # pure-logic + handler tests (no Spark)
+tests/spark/                  # PySpark transform tests (skip if PySpark absent)
 tests/fixtures/               # sample webhook + spend payloads
 ```
 
@@ -45,12 +49,18 @@ tests/fixtures/               # sample webhook + spend payloads
 ```bash
 python -m venv .venv && . .venv/Scripts/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-pytest
+pytest tests/unit                     # fast, no Spark/AWS/network
+
+# optional: the PySpark transform tests (needs Java 17/21)
+pip install -r requirements-spark.txt
+pytest                                # runs unit + tests/spark
 ```
 
 The unit tests cover signature verification, webhook routing/landing/DLQ,
-event-type config drift, spend file-selection/normalization, and invitee
-parsing. They require **no** AWS credentials, network, or Spark.
+event-type config drift, spend/invitee parsing, and the pure transform logic —
+**no** AWS/network/Spark. The `tests/spark/` suite exercises every Silver
+derivation and all 6 Gold metrics on a local Spark session (skips cleanly if
+PySpark isn't installed).
 
 ## Deploy
 

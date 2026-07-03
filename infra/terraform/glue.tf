@@ -39,6 +39,10 @@ resource "aws_s3_object" "invitees_bronze_script" {
 
 resource "aws_glue_catalog_database" "medallion" {
   name = var.glue_database_name
+  # A non-empty location_uri is required for `CREATE TABLE ... USING DELTA
+  # LOCATION` registration to resolve a path (known-issue #1). Tables still set
+  # their own explicit LOCATION; this is only the database default.
+  location_uri = local.glue_warehouse_uri
 }
 
 locals {

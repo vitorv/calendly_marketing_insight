@@ -18,8 +18,8 @@ data "aws_iam_policy_document" "kms" {
   # to encrypt log groups with a CMK. Scoped to this project's log groups by
   # ARN pattern to avoid a resource dependency cycle.
   statement {
-    sid     = "AllowCloudWatchLogs"
-    actions = ["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"]
+    sid       = "AllowCloudWatchLogs"
+    actions   = ["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"]
     resources = ["*"]
     principals {
       type        = "Service"
