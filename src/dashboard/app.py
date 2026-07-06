@@ -19,8 +19,21 @@ st.set_page_config(page_title="Calendly Marketing Insights", page_icon="📅", l
 
 
 @st.cache_data(ttl=settings.QUERY_CACHE_TTL_SECONDS, show_spinner="Querying Athena…")
-def load(sql: str) -> pd.DataFrame:
+def _cached_query(sql: str) -> pd.DataFrame:
     return athena.run_query(sql)
+
+
+def load(sql: str) -> pd.DataFrame:
+    """Query Athena, degrading gracefully to an empty frame.
+
+    A freshly-provisioned pipeline (or one whose Gold tables have been purged and
+    not yet recomputed) has no `gold_*` tables — the per-tab empty-state message
+    then handles it, instead of the whole app erroring.
+    """
+    try:
+        return _cached_query(sql)
+    except Exception:  # noqa: BLE001 - missing/empty table -> show the empty state
+        return pd.DataFrame()
 
 
 def _filter_channels(df: pd.DataFrame, col: str, selected_codes: list[str]) -> pd.DataFrame:
