@@ -26,9 +26,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 WEBHOOK_DIR = REPO_ROOT / "src" / "ingestion" / "webhook_receiver"
 GLUE_DIR = REPO_ROOT / "src" / "ingestion" / "glue"
 TRANSFORM_GLUE_DIR = REPO_ROOT / "src" / "transform" / "glue"
+DASHBOARD_DIR = REPO_ROOT / "src" / "dashboard"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
-for path in (str(WEBHOOK_DIR), str(GLUE_DIR), str(TRANSFORM_GLUE_DIR)):
+# Each artifact's modules go on sys.path as they are at deploy time. Module names
+# are kept collision-free across artifacts (the Lambda uses `config`; the
+# dashboard uses `settings`; the two Glue libs use `common` vs `transform_common`).
+for path in (str(WEBHOOK_DIR), str(GLUE_DIR), str(TRANSFORM_GLUE_DIR), str(DASHBOARD_DIR)):
     if path not in sys.path:
         sys.path.insert(0, path)
 

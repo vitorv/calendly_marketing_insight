@@ -10,11 +10,12 @@ with scheduling, encryption, and a failure-reload mechanism.
 > **Architecture & data model:** approved (Step-3 gate). See the design docs and
 > ADR-001 for the full rationale (WHY-per-choice).
 
-## Status — Phases 3–4 (ingestion → Bronze → Silver → Gold)
+## Status — Phases 3–5 (ingestion → Bronze → Silver → Gold → dashboard)
 
 This repository implements **ingestion into Bronze** (Phase 3, FR1+FR2,
-deployed) and the **Silver/Gold medallion transforms + the 6 metrics**
-(Phase 4, FR3+FR5, built & tested):
+deployed), the **Silver/Gold medallion transforms + the 6 metrics** (Phase 4,
+FR3+FR5, deployed & validated end-to-end), and the **Streamlit dashboard**
+(Phase 5, FR6, built & validated):
 
 | Component | Requirement | What it does |
 | --- | --- | --- |
@@ -23,10 +24,11 @@ deployed) and the **Silver/Gold medallion transforms + the 6 metrics**
 | **Invitees → Bronze Glue job** (`src/ingestion/glue/invitees_landing_to_bronze.py`) | FR1/FR3 | Folds landed webhook JSON → `bronze.calendly_invitees` Delta via idempotent MERGE on `invitee_uri`. |
 | **Bronze → Silver Glue job** (`src/transform/glue/bronze_to_silver.py`) | FR3 | Flattens/typedefs/dedupes Bronze → `silver_bookings` / `silver_meeting_hosts` / `silver_spend` (ET-normalized dates, PII dropped + salted email hash, exploded hosts). |
 | **Silver → Gold Glue job** (`src/transform/glue/silver_to_gold.py`) | FR5 | Builds the 6 metric tables (`gold_*`), joining bookings⋈spend on `booking_created_date`+`channel`. |
+| **Streamlit dashboard** (`src/dashboard/`) | FR6 | 6 metric tabs (KPIs, charts, tables) reading `gold_*` via Athena; validated dataviz palette. See its [README](src/dashboard/README.md). |
 | **Terraform** (`infra/terraform`) | FR3/FR4 | KMS CMK, S3 (landing/bronze/silver/gold/artifacts, SSE-KMS), Secrets Manager, SQS DLQ, Lambda + HTTP API Gateway, 4 Glue jobs + catalog DB, least-privilege IAM. |
 
-**Not yet built** (later phases): the Streamlit dashboard (Phase 5) and
-orchestration (EventBridge → Step Functions) + CI/CD (Phase 6).
+**Not yet built** (Phase 6): orchestration (EventBridge → Step Functions),
+ECS Fargate hosting for the dashboard, GitHub CI/CD, and the WHY video.
 
 ## Layout
 
@@ -38,8 +40,10 @@ src/transform/glue/           # Phase 4 (FR3/FR5 → Silver/Gold)
   transform_common/           # shared helpers (config, logic, session, delta_io)
   bronze_to_silver.py         # Silver transforms
   silver_to_gold.py           # the 6 Gold metrics
+src/dashboard/                # Phase 5 (FR6): Streamlit + Athena + Altair
+scripts/                      # seed_synthetic_bookings.py (dev seed tool)
 infra/terraform/              # full stack (see its README)
-tests/unit/                   # pure-logic + handler tests (no Spark)
+tests/unit/                   # pure-logic + handler + dashboard tests (no Spark)
 tests/spark/                  # PySpark transform tests (skip if PySpark absent)
 tests/fixtures/               # sample webhook + spend payloads
 ```

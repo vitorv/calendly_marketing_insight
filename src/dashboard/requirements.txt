@@ -1,0 +1,5 @@
+# Streamlit dashboard (Phase 5) runtime deps.
+streamlit>=1.30,<2
+pyathena>=3.0,<4
+pandas>=2.0,<3
+altair>=5.0,<6
