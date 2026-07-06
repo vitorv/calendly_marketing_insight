@@ -80,3 +80,67 @@ variable "email_hash_salt" {
   default     = "calendly-mktg-dev-change-me"
   sensitive   = true
 }
+
+# --- Orchestration & scheduling (Phase 6, FR4) -------------------------------
+
+variable "alert_email" {
+  description = "Email to subscribe to the pipeline-failure SNS topic. Empty = no subscription created. Set in terraform.tfvars (gitignored). AWS sends a confirmation link that must be clicked."
+  type        = string
+  default     = ""
+}
+
+variable "spend_schedule_cron" {
+  description = "EventBridge Scheduler expression for the daily spend pipeline run (UTC). Default ~after the 06:00 EST spend publish."
+  type        = string
+  default     = "cron(0 12 * * ? *)"
+}
+
+variable "spend_schedule_state" {
+  description = "ENABLED/DISABLED for the daily spend schedule. Cheap (~1 run/day)."
+  type        = string
+  default     = "ENABLED"
+}
+
+variable "bookings_schedule_rate" {
+  description = "EventBridge Scheduler rate expression for the frequent bookings pipeline run."
+  type        = string
+  default     = "rate(30 minutes)"
+}
+
+variable "bookings_schedule_state" {
+  description = "ENABLED/DISABLED for the frequent bookings schedule. DISABLED by default: running the full Glue pipeline every 30 min is ~$190/mo. Enable once real bookings flow."
+  type        = string
+  default     = "DISABLED"
+}
+
+# --- Dashboard hosting (Phase 6, FR6) ----------------------------------------
+
+variable "dashboard_desired_count" {
+  description = "ECS service desired task count. 0 = Terraform-ready but nothing running (no standing cost). Set to 1 for an on-demand hosted URL."
+  type        = number
+  default     = 0
+}
+
+variable "dashboard_image_tag" {
+  description = "ECR image tag the ECS task definition points at."
+  type        = string
+  default     = "latest"
+}
+
+variable "dashboard_cpu" {
+  description = "Fargate task CPU units (256 = 0.25 vCPU)."
+  type        = string
+  default     = "256"
+}
+
+variable "dashboard_memory" {
+  description = "Fargate task memory (MiB)."
+  type        = string
+  default     = "512"
+}
+
+variable "dashboard_allowed_cidr" {
+  description = "CIDR allowed to reach the dashboard on 8501. Default is open; restrict to your IP for a real deployment."
+  type        = string
+  default     = "0.0.0.0/0"
+}

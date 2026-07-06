@@ -67,6 +67,24 @@ def _parse_safe(raw_payload: str):
     )
 
 
+def landing_glob_has_files(spark: SparkSession, landing_glob: str) -> bool:
+    """True if at least one object matches the landing glob.
+
+    ``spark.read.text`` raises ``AnalysisException: Path does not exist`` when the
+    glob resolves to nothing — e.g. an empty landing zone before the first booking
+    lands, or a scheduled run for a day with no bookings. We probe with the Hadoop
+    FileSystem first so that case is a clean no-op instead of a job failure (which
+    would otherwise fire an SNS alert on every scheduled run). ``globStatus``
+    returns null/empty for a non-existent path rather than raising.
+    """
+    jvm = spark.sparkContext._jvm
+    hadoop_conf = spark.sparkContext._jsc.hadoopConfiguration()
+    path = jvm.org.apache.hadoop.fs.Path(landing_glob)
+    fs = path.getFileSystem(hadoop_conf)
+    statuses = fs.globStatus(path)
+    return statuses is not None and len(statuses) > 0
+
+
 def build_bronze_frame(spark: SparkSession, landing_glob: str, ingest_date):
     """Read landed JSON files and shape them into the Bronze frame."""
     parse_udf = F.udf(_parse_safe, _PARSED_SCHEMA)
@@ -148,6 +166,11 @@ def run(argv: list[str] | None = None) -> None:
 
     spark = build_spark_session("bronze-invitees-fold")
     try:
+        # Probe first: an empty/absent landing path makes spark.read.text raise
+        # rather than return an empty frame, so guard before reading.
+        if not landing_glob_has_files(spark, landing_glob):
+            logger.warning("No landing objects match %s; nothing to do", landing_glob)
+            return
         src = build_bronze_frame(spark, landing_glob, ingest_date)
         count = src.count()
         if count == 0:

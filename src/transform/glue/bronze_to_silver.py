@@ -92,6 +92,37 @@ WEBHOOK_SCHEMA = T.StructType(
     ]
 )
 
+# Bronze invitees columns (see invitees_landing_to_bronze.py). Used to synthesize
+# an empty frame when the table doesn't exist yet (no bookings landed).
+_BRONZE_INVITEES_SCHEMA = T.StructType(
+    [
+        T.StructField("raw_payload", T.StringType()),
+        T.StructField("webhook_event", T.StringType()),
+        T.StructField("webhook_created_at", T.TimestampType()),
+        T.StructField("event_type_uri", T.StringType()),
+        T.StructField("invitee_uri", T.StringType()),
+        T.StructField("received_at", T.TimestampType()),
+        T.StructField("ingest_date", T.DateType()),
+    ]
+)
+
+
+def load_bronze_invitees_or_empty(spark, path: str) -> DataFrame:
+    """Load the Bronze invitees Delta table, or an empty frame with its schema.
+
+    Before the first real booking lands, the invitees Delta table does not exist
+    (invitees-bronze no-ops on an empty landing zone). Rather than fail the whole
+    medallion run — which the ENABLED daily schedule would do every day and alert
+    on — we substitute an empty frame so Silver/Gold recompute to empty-but-valid
+    tables and the dashboard shows clean empty states until bookings arrive.
+    """
+    from delta.tables import DeltaTable
+
+    if DeltaTable.isDeltaTable(spark, path):
+        return spark.read.format("delta").load(path)
+    logger.warning("Bronze invitees Delta table absent at %s; using empty frame (no bookings yet)", path)
+    return spark.createDataFrame([], _BRONZE_INVITEES_SCHEMA)
+
 
 def _parse_utc_ts(col):
     """Parse an ISO-8601 UTC string (``...THH:MM:SS[.ffffff]Z``) to a timestamp.
@@ -221,7 +252,7 @@ def run(argv: list[str] | None = None) -> None:
 
     spark = build_spark_session("bronze-to-silver")
     try:
-        bronze_invitees = spark.read.format("delta").load(opts["bronze_invitees_path"])
+        bronze_invitees = load_bronze_invitees_or_empty(spark, opts["bronze_invitees_path"])
         bronze_spend = spark.read.format("delta").load(opts["bronze_spend_path"])
 
         bookings = build_silver_bookings(bronze_invitees, opts["email_hash_salt"])

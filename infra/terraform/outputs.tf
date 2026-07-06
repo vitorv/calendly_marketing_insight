@@ -48,3 +48,36 @@ output "glue_jobs" {
     silver_to_gold   = aws_glue_job.silver_to_gold.name
   }
 }
+
+# --- Phase 6: orchestration + dashboard hosting ------------------------------
+
+output "state_machine_arn" {
+  description = "Step Functions medallion-pipeline ARN. Start manually with input {\"run_spend\": true|false}."
+  value       = aws_sfn_state_machine.medallion.arn
+}
+
+output "pipeline_alerts_topic_arn" {
+  description = "SNS topic for pipeline-failure alerts. Confirm the email subscription to receive them."
+  value       = aws_sns_topic.pipeline_alerts.arn
+}
+
+output "schedules" {
+  description = "EventBridge Scheduler schedule names + states."
+  value = {
+    spend_daily       = "${aws_scheduler_schedule.spend_daily.name} (${var.spend_schedule_state})"
+    bookings_frequent = "${aws_scheduler_schedule.bookings_frequent.name} (${var.bookings_schedule_state})"
+  }
+}
+
+output "dashboard_ecr_repository_url" {
+  description = "ECR repo to push the Streamlit dashboard image to."
+  value       = aws_ecr_repository.dashboard.repository_url
+}
+
+output "dashboard_ecs" {
+  description = "ECS cluster/service for the dashboard. Scale desired_count to 1 for an on-demand URL."
+  value = {
+    cluster = aws_ecs_cluster.this.name
+    service = aws_ecs_service.dashboard.name
+  }
+}
