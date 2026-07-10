@@ -20,21 +20,24 @@ resource "aws_s3_object" "transform_libs" {
   bucket = aws_s3_bucket.this["artifacts"].id
   key    = "glue/transform_libs.zip"
   source = data.archive_file.transform_libs.output_path
-  etag   = data.archive_file.transform_libs.output_md5
+  # source_hash (not etag): the artifacts bucket is SSE-KMS, whose S3 ETag is not the
+  # content MD5, so etag=filemd5()/output_md5 would show a phantom diff on every plan
+  # (known-issue #8). source_hash detects real content changes without touching the ETag.
+  source_hash = data.archive_file.transform_libs.output_md5
 }
 
 resource "aws_s3_object" "bronze_to_silver_script" {
   bucket = aws_s3_bucket.this["artifacts"].id
   key    = "glue/bronze_to_silver.py"
-  source = "${path.module}/../../src/transform/glue/bronze_to_silver.py"
-  etag   = filemd5("${path.module}/../../src/transform/glue/bronze_to_silver.py")
+  source      = "${path.module}/../../src/transform/glue/bronze_to_silver.py"
+  source_hash = filemd5("${path.module}/../../src/transform/glue/bronze_to_silver.py")
 }
 
 resource "aws_s3_object" "silver_to_gold_script" {
   bucket = aws_s3_bucket.this["artifacts"].id
   key    = "glue/silver_to_gold.py"
-  source = "${path.module}/../../src/transform/glue/silver_to_gold.py"
-  etag   = filemd5("${path.module}/../../src/transform/glue/silver_to_gold.py")
+  source      = "${path.module}/../../src/transform/glue/silver_to_gold.py"
+  source_hash = filemd5("${path.module}/../../src/transform/glue/silver_to_gold.py")
 }
 
 locals {

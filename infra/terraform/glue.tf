@@ -20,21 +20,23 @@ resource "aws_s3_object" "glue_libs" {
   bucket = aws_s3_bucket.this["artifacts"].id
   key    = "glue/glue_libs.zip"
   source = data.archive_file.glue_libs.output_path
-  etag   = data.archive_file.glue_libs.output_md5
+  # source_hash (not etag): artifacts bucket is SSE-KMS — see known-issue #8 and the
+  # matching note in glue_transform.tf. Avoids a phantom diff once this object is KMS-encrypted.
+  source_hash = data.archive_file.glue_libs.output_md5
 }
 
 resource "aws_s3_object" "spend_ingest_script" {
   bucket = aws_s3_bucket.this["artifacts"].id
   key    = "glue/spend_ingest.py"
-  source = "${path.module}/../../src/ingestion/glue/spend_ingest.py"
-  etag   = filemd5("${path.module}/../../src/ingestion/glue/spend_ingest.py")
+  source      = "${path.module}/../../src/ingestion/glue/spend_ingest.py"
+  source_hash = filemd5("${path.module}/../../src/ingestion/glue/spend_ingest.py")
 }
 
 resource "aws_s3_object" "invitees_bronze_script" {
   bucket = aws_s3_bucket.this["artifacts"].id
   key    = "glue/invitees_landing_to_bronze.py"
-  source = "${path.module}/../../src/ingestion/glue/invitees_landing_to_bronze.py"
-  etag   = filemd5("${path.module}/../../src/ingestion/glue/invitees_landing_to_bronze.py")
+  source      = "${path.module}/../../src/ingestion/glue/invitees_landing_to_bronze.py"
+  source_hash = filemd5("${path.module}/../../src/ingestion/glue/invitees_landing_to_bronze.py")
 }
 
 resource "aws_glue_catalog_database" "medallion" {
