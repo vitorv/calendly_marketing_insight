@@ -1,54 +1,26 @@
-# Public HTTPS endpoint for Calendly (FR1). This URL must exist BEFORE an SME
-# creates the webhook subscription (context_vault/reference/api_notes.md §1).
-# HTTP API (v2) is the cheapest/simplest fit for a single POST route.
+# Public HTTPS endpoint for Calendly (FR1).
+#
+# ⚠️ The HTTP API is CONSOLE-MANAGED, not Terraform-managed (known-issue #7).
+# During the 2026-07-10 SME meeting the original Terraform-managed API was deleted
+# and a new one was hand-created in the console, then repointed in Calendly:
+#     API id  : mh1ew9i7a3   (name "Calendly webhook")
+#     route   : POST /calendly-vitor
+#     trigger : calendly-mktg-dev-webhook-receiver Lambda (permission added by the console)
+# The Calendly subscription now delivers to that URL. To avoid Terraform recreating a
+# duplicate API (and to avoid any apply repointing/breaking the live endpoint), the 5
+# former resources (api / integration / route / stage / lambda_permission) were removed
+# from state on 2026-07-10 and their config deleted here.
+#
+# If you later want the API back under Terraform: recreate the resource blocks to match
+# the console API exactly (name, `route_key = "POST /calendly-vitor"`, integration, stage,
+# lambda permission) and `terraform import` each — but note that re-adopting risks an apply
+# mutating the live endpoint the SME's Calendly subscription depends on.
 
-resource "aws_apigatewayv2_api" "webhook" {
-  name          = "${local.name_prefix}-webhook"
-  protocol_type = "HTTP"
-  description   = "Calendly invitee.created webhook receiver"
-}
-
-resource "aws_apigatewayv2_integration" "receiver" {
-  api_id                 = aws_apigatewayv2_api.webhook.id
-  integration_type       = "AWS_PROXY"
-  integration_uri        = aws_lambda_function.receiver.invoke_arn
-  payload_format_version = "2.0"
-}
-
-resource "aws_apigatewayv2_route" "webhook" {
-  api_id    = aws_apigatewayv2_api.webhook.id
-  route_key = "POST /webhooks/calendly"
-  target    = "integrations/${aws_apigatewayv2_integration.receiver.id}"
-}
-
+# Access-log group retained (still exists in AWS; the SME deleted only the API). It is
+# currently orphaned — the console API is not wired to it — but kept as a managed resource
+# so no apply destroys it. Safe to delete manually if you don't want console-API logging here.
 resource "aws_cloudwatch_log_group" "apigw" {
   name              = "/aws/apigw/${local.name_prefix}-webhook"
   retention_in_days = 30
   kms_key_id        = aws_kms_key.data.arn
-}
-
-resource "aws_apigatewayv2_stage" "default" {
-  api_id      = aws_apigatewayv2_api.webhook.id
-  name        = "$default"
-  auto_deploy = true
-
-  access_log_settings {
-    destination_arn = aws_cloudwatch_log_group.apigw.arn
-    format = jsonencode({
-      requestId      = "$context.requestId"
-      httpMethod     = "$context.httpMethod"
-      routeKey       = "$context.routeKey"
-      status         = "$context.status"
-      responseLength = "$context.responseLength"
-      sourceIp       = "$context.identity.sourceIp"
-    })
-  }
-}
-
-resource "aws_lambda_permission" "apigw" {
-  statement_id  = "AllowAPIGatewayInvoke"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.receiver.function_name
-  principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.webhook.execution_arn}/*/*"
 }

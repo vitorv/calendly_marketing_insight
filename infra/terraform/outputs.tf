@@ -1,7 +1,8 @@
 output "webhook_url" {
-  description = "Public Calendly webhook URL. Send this to the SME to create the subscription."
-  # $default stage invoke_url ends with "/"; trim it so we don't emit "//webhooks".
-  value = "${trimsuffix(aws_apigatewayv2_stage.default.invoke_url, "/")}/webhooks/calendly"
+  # CONSOLE-MANAGED API (known-issue #7) — static string, not derived from TF state.
+  # The Calendly subscription delivers here as of the 2026-07-10 SME meeting.
+  description = "Public Calendly webhook URL (console-managed API mh1ew9i7a3; see known-issue #7)."
+  value       = "https://mh1ew9i7a3.execute-api.us-east-1.amazonaws.com/calendly-vitor"
 }
 
 output "signing_key_secret_arn" {
