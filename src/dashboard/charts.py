@@ -30,7 +30,9 @@ CHANNEL_LABEL_COLORS = [CHANNEL_COLORS[c] for c in CHANNEL_ORDER]
 _COLOR = alt.Color(
     "Channel:N",
     scale=alt.Scale(domain=CHANNEL_LABEL_ORDER, range=CHANNEL_LABEL_COLORS),
-    legend=alt.Legend(title="Channel"),
+    # Bottom-oriented so labels are never clipped at the right edge inside the
+    # narrow st.columns(2) layouts (trend / cumulative); labelLimit=0 = no truncation.
+    legend=alt.Legend(title="Channel", orient="bottom", direction="horizontal", labelLimit=0),
 )
 
 

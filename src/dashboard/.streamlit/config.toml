@@ -1,0 +1,8 @@
+# The dashboard's design tokens (settings.py) are a validated LIGHT-surface
+# palette (INK_PRIMARY near-black text, light grid, near-white surface). Streamlit
+# defaults to the viewer's OS theme (often dark), which makes the near-black
+# legend/label text invisible. Pin the app to the light theme it was designed for
+# so chrome, tables, and Altair charts are all legible and cohesive.
+[theme]
+base = "light"
+primaryColor = "#2a78d6"   # brand blue — matches the Facebook/slot-1 channel color
